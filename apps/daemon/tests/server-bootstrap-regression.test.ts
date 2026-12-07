@@ -407,7 +407,7 @@ describe('bootstrap route regressions', () => {
       USER_SKILLS_DIR: path.join(tempRoot, 'user-skills'),
     };
     const httpDeps = {
-      createSseResponse: () => undefined,
+      createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
       isLocalSameOrigin,
       requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
       resolvedPortRef: {
@@ -418,8 +418,8 @@ describe('bootstrap route regressions', () => {
       },
       sendApiError: (res: express.Response, status: number, code: string, message: string) =>
         res.status(status).json({ error: message, code }),
-      sendLiveArtifactRouteError: () => undefined,
-      sendMulterError: () => undefined,
+      sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+      sendMulterError: (() => undefined) as unknown as () => express.Response,
     };
     const designSystemSummary = {
       id: designSystemId,

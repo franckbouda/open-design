@@ -133,7 +133,7 @@ async function fixture() {
       };
     },
     http: {
-      createSseResponse: () => undefined,
+      createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
       getPublicBaseUrl: () => '',
       isLocalSameOrigin: () => true,
       requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) =>
@@ -151,8 +151,8 @@ async function fixture() {
           message,
           ...(options?.retryable ? { retryable: true } : {}),
         }),
-      sendLiveArtifactRouteError: () => undefined,
-      sendMulterError: () => undefined,
+      sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+      sendMulterError: (() => undefined) as unknown as () => express.Response,
     },
     paths,
     resources: {
