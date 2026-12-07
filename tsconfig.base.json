@@ -1,0 +1,15 @@
+{
+  // Shared strictness floor for every workspace tsconfig (issue #13).
+  //
+  // Contract: a package tsconfig extends this file and keeps only the options
+  // that must differ (module family, target, lib, emit shape, paths, extra
+  // types). Dropping one of these four options from a package is only valid
+  // because this base provides the identical value; `tsc -p <config>
+  // --showConfig` must stay equivalent before/after any edit here.
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  }
+}
