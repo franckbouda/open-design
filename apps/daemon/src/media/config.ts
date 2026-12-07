@@ -35,7 +35,7 @@
 // We DO mask keys when reading via the GET endpoint so the UI doesn't
 // echo secrets back into the DOM.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { MEDIA_PROVIDERS } from './models.js';
@@ -199,7 +199,10 @@ async function writeStored(
   aliases?: ModelAliasMap,
 ): Promise<void> {
   const file = configFile(projectRoot);
-  await mkdir(path.dirname(file), { recursive: true });
+  // Issue #1: media-config.json carries provider API keys — keep the directory
+  // 0700 and write the file through a 0600 temp file + atomic rename, mirroring
+  // connectors/composio-config.ts.
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   // Preserve any existing aliases when the caller doesn't pass them.
   // The Settings UI writes providers only; without this, every
   // provider edit would silently wipe the user's model aliases (issue
@@ -210,7 +213,10 @@ async function writeStored(
   if (Object.keys(resolvedAliases).length > 0) {
     body.aliases = resolvedAliases;
   }
-  await writeFile(file, JSON.stringify(body, null, 2), 'utf8');
+  const tempFile = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(tempFile, JSON.stringify(body, null, 2), { encoding: 'utf8', mode: 0o600 });
+  await rename(tempFile, file);
+  await chmod(file, 0o600).catch(() => undefined);
 }
 
 function readEnvAliases(): ModelAliasMap {
