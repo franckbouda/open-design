@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+> **Archived history:** the dated release history in this file stops at
+> [0.9.0] (2026-05-29). Per-version notes from v0.14.1 through v0.27.0 live in
+> [`docs/CHANGELOG/`](docs/CHANGELOG/) — treat that directory as the source of
+> truth for released versions. The [Unreleased] section below is still
+> maintained here for changes that have not shipped yet.
+
 ## [Unreleased]
 
 - [Fixed] Owner sharing overlays, retained links, and publication progress now match the final sharing design. Published-link popovers retain comment-sync status text and retry actions without a bordered card; a previously published link stays copyable when workspace access is lost.

@@ -4,7 +4,7 @@ Generated from this chat session on 2026-05-30.
 
 ## Repository
 
-- Worktree: `/Users/pftom/.superset/worktrees/d3aab1a3-c696-403f-9692-7e5bc2dfa1f3/accidental-bolt`
+- Worktree: `<scrubbed — the original contained another machine's absolute worktree path>`
 - Product area: OpenDesign `Design Files` workspace, embedded browser module, desktop host bridge, browser-harness task entry.
 
 ## User Queries, In Order
@@ -32,7 +32,7 @@ Generated from this chat session on 2026-05-30.
 
 4. User supplied repo instructions:
 
-   > `# AGENTS.md instructions for /Users/pftom/.superset/worktrees/d3aab1a3-c696-403f-9692-7e5bc2dfa1f3/accidental-bolt`
+   > `# AGENTS.md instructions for <scrubbed worktree path>`
    >
    > The full root `AGENTS.md` content was pasted into the chat. Important for next agent: follow the real repo `AGENTS.md`, plus `apps/AGENTS.md` and `packages/AGENTS.md` before touching those directories.
 
