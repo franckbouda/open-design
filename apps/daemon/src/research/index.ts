@@ -4,6 +4,7 @@ import type {
   ResearchSource,
 } from '@open-design/contracts/api/research';
 import { resolveProviderConfig } from '../media/config.js';
+import { validateUserProviderBaseUrl } from '../connectionTest.js';
 import { tavilySearch, TavilyError } from './tavily.js';
 
 const DEFAULT_MAX_SOURCES = 5;
@@ -59,6 +60,21 @@ export async function searchResearch(
       400,
       'TAVILY_API_KEY_MISSING',
     );
+  }
+
+  if (cfg.baseUrl) {
+    // Issue #5: SSRF guard at the use site — the user-configurable baseUrl
+    // must pass the same validation the provider-models probe applies, so a
+    // stale or malicious stored config cannot steer the research call at
+    // internal hosts with the user's key.
+    const validated = await validateUserProviderBaseUrl(cfg.baseUrl);
+    if (validated.error || !validated.parsed) {
+      throw new ResearchError(
+        `Tavily baseUrl rejected by SSRF validation: ${validated.error ?? 'unparseable URL'}`,
+        400,
+        'TAVILY_BASE_URL_REJECTED',
+      );
+    }
   }
 
   let answer = '';
