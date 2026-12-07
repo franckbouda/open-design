@@ -137,7 +137,16 @@ export function resolveDataDir(
 
   const resolved = resolveProjectRelativePath(value, projectRoot);
   try {
-    fs.mkdirSync(resolved, { recursive: true });
+    fs.mkdirSync(resolved, { recursive: true, mode: 0o700 });
+    try {
+      // Issue #2: the data root holds SQLite databases, configs, and tokens —
+      // create it 0700 and tighten pre-existing directories (best effort: a
+      // directory owned by another user cannot be chmod'd, which is not fatal
+      // for the daemon's own write-access check below).
+      fs.chmodSync(resolved, 0o700);
+    } catch {
+      // best-effort
+    }
     fs.accessSync(resolved, fs.constants.W_OK);
   } catch (err) {
     const e = err as Error;
