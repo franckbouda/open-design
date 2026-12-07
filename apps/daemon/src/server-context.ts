@@ -1,4 +1,5 @@
-import type { Express } from 'express';
+import type { Express, NextFunction, Request, Response } from 'express';
+import type { ApiError, ApiErrorCode, ApiErrorResponse } from '@open-design/contracts';
 import type { SkillInfo } from './skills.js';
 import type { DesignSystemSummary } from './design-systems/index.js';
 import type { RoutineRoutesService } from './routes/routine.js';
@@ -8,16 +9,71 @@ import type {
   AuthorizeProjectRequest,
   AuthorizeProjectToolRequest,
 } from './collab/project-request-authority.js';
+import type { RequestWithOriginHeaders } from './origin-validation.js';
+import type { AtomCatalogEntry } from './plugins/atoms.js';
 
+/**
+ * SSE stream handle returned by {@link HttpDeps.createSseResponse}. Mirrors the
+ * object `server.ts` returns; keep both sides in sync when that function changes.
+ */
+export interface SseStreamHandle {
+  send(event: string, data: unknown, id?: string | number | null): boolean;
+  writeKeepAlive(): boolean;
+  cleanup(): void;
+  end(): void;
+}
+
+/**
+ * HTTP helpers the route registrars share. Signatures mirror the real
+ * implementations (`server.ts`, `http/api-errors.ts`,
+ * `http/local-daemon-request.ts`, `origin-validation.ts`,
+ * `live-artifacts/http-helpers.ts`) — issue #16 replaces the former
+ * `(...args: any[]) => any` placeholders.
+ */
 export interface HttpDeps {
-  createSseResponse: (...args: any[]) => any;
-  getPublicBaseUrl?: (...args: any[]) => string;
-  isLocalSameOrigin: (...args: any[]) => boolean;
+  createSseResponse: (res: Response, options?: { keepAliveIntervalMs?: number }) => SseStreamHandle;
+  getPublicBaseUrl?: (req: Request) => string;
+  isLocalSameOrigin: (
+    req: RequestWithOriginHeaders,
+    port: number | string | null | undefined,
+    env?: NodeJS.ProcessEnv,
+  ) => boolean;
+  /**
+   * Kept untyped on purpose. A concrete middleware signature here participates in
+   * express's generic route-parameter inference (@types/express 5.1.x
+   * `RouteParameters<Route>`): the middleware's `Request<ParamsDictionary>` pins
+   * `P := ParamsDictionary` for the whole chain, degrading `req.params.x` to
+   * `string | string[] | undefined` (under `noUncheckedIndexedAccess`) in every
+   * chained handler that reads a path param. The real implementation in
+   * `http/local-daemon-request.ts` is typed; the dep-map member stays `any` until
+   * express's inference or the chain shape changes. Tracked in issue #16.
+   */
   requireLocalDaemonRequest: (...args: any[]) => any;
   resolvedPortRef: { current: number };
-  sendApiError: (...args: any[]) => any;
-  sendLiveArtifactRouteError: (...args: any[]) => any;
-  sendMulterError: (...args: any[]) => any;
+  sendApiError: (
+    res: Response,
+    status: number,
+    /**
+     * Canonical codes come from `ApiErrorCode`. The `(string & {})` escape keeps
+     * autocomplete while legacy daemon-local codes (NOT_FOUND, INTERNAL,
+     * WORKSPACE_ACCESS_DENIED, …) still flow through route handlers until
+     * contracts adoption (roadmap R2) closes the union gap — see issue #16.
+     */
+    code: ApiErrorCode | (string & {}),
+    message: string,
+    init?: Omit<ApiError, 'code' | 'message'> | Record<string, unknown>,
+    /**
+     * The real implementation (`http/api-errors.ts`) returns
+     * `Response<ApiErrorResponse>`; the dep map declares the wider envelope the
+     * route registrars accept (`routes/runs.ts` declares
+     * `Response<unknown> | void`, `routes/design-system-tool.ts` declares
+     * `void`). Narrowing this to `ApiErrorResponse` breaks the
+     * `route-context-contract` assertion under the registrars' loose sender
+     * shapes — reconcile both sides together when contracts adoption (R2) lands.
+     */
+  ) => Response<unknown> | void;
+  sendLiveArtifactRouteError: (res: Response, err: unknown) => Response;
+  sendMulterError: (res: Response, err: unknown) => Response<ApiErrorResponse>;
 }
 
 export interface PathDeps {
@@ -48,7 +104,7 @@ export interface PathDeps {
 }
 
 export interface ResourceDeps {
-  FIRST_PARTY_ATOMS?: Array<any>;
+  FIRST_PARTY_ATOMS?: ReadonlyArray<AtomCatalogEntry>;
   // `workspaceId` scopes the user half of the catalog to one workspace (#145).
   // Omit it to resolve a design system by id from anywhere.
   listAllDesignSystems: (options?: {
@@ -58,7 +114,7 @@ export interface ResourceDeps {
   // The workspace a catalog read should be scoped to (#145). Data-plane reads
   // resolve it from this exact request's explicit Workspace/member identity,
   // never from a daemon-global active/current Workspace.
-  resolveWorkspaceScope?: (req: any) => Promise<string | null>;
+  resolveWorkspaceScope?: (req: Request) => Promise<string | null>;
   // Whether the caller may mutate (edit / publish-toggle / delete) design
   // system `id` — the same verdict the PATCH/DELETE routes enforce (see
   // `registerDesignSystemRoutes`'s identically-named dep). Optional so a
@@ -66,7 +122,7 @@ export interface ResourceDeps {
   // fixture) does not have to supply it; the design-system LIST route below
   // treats a missing implementation as "always mutable" (skips decorating
   // `canMutate` rather than defaulting every entry to false).
-  canMutateUserDesignSystem?: (root: string, id: string, req: any) => Promise<boolean>;
+  canMutateUserDesignSystem?: (root: string, id: string, req: Request) => Promise<boolean>;
   // `workspaceId` scopes user-imported skills to one workspace, same
   // one-way "unclaimed visible everywhere, claimed elsewhere hidden" rule
   // as `listAllDesignSystems` above. Omit it to resolve a skill by id (or
@@ -168,13 +224,13 @@ export interface TelemetryDeps {
   runRetryEventsForAnalytics: (...args: any[]) => any;
   /** Product-result capture for request-scoped, consented analytics. */
   captureProductEvent?: (
-    req: any,
+    req: Request,
     eventName: string,
     properties: Record<string, unknown>,
   ) => Promise<void> | void;
   /** Update one PostHog Workspace group from an authoritative read. */
   identifyWorkspaceGroup?: (
-    req: any,
+    req: Request,
     workspaceId: string,
     properties: Record<string, unknown>,
   ) => Promise<void> | void;

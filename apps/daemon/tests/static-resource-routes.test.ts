@@ -29,7 +29,7 @@ describe('static resource mutation routes', () => {
           // before touching the skill workspace-mutation gate that reads it.
           db: {} as any,
           http: {
-            createSseResponse: () => undefined,
+            createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
             isLocalSameOrigin,
             requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
             resolvedPortRef: {
@@ -40,8 +40,8 @@ describe('static resource mutation routes', () => {
             },
             sendApiError: (res: express.Response, status: number, code: string, message: string) =>
               res.status(status).json({ error: message, code }),
-            sendLiveArtifactRouteError: () => undefined,
-            sendMulterError: () => undefined,
+            sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+            sendMulterError: (() => undefined) as unknown as () => express.Response,
           },
           paths: {
             ARTIFACTS_DIR: path.join(tempRoot, 'artifacts'),
@@ -201,7 +201,7 @@ describe('design system import catalog lookup', () => {
           // before touching the skill workspace-mutation gate that reads it.
           db,
           http: {
-            createSseResponse: () => undefined,
+            createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
             isLocalSameOrigin,
             requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
             resolvedPortRef: {
@@ -212,8 +212,8 @@ describe('design system import catalog lookup', () => {
             },
             sendApiError: (res: express.Response, status: number, code: string, message: string) =>
               res.status(status).json({ error: message, code }),
-            sendLiveArtifactRouteError: () => undefined,
-            sendMulterError: () => undefined,
+            sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+            sendMulterError: (() => undefined) as unknown as () => express.Response,
           },
           paths: {
             ARTIFACTS_DIR: path.join(tempRoot, 'artifacts'),

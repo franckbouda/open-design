@@ -155,14 +155,14 @@ async function startListRoute(input: {
         }
       : {}),
     http: {
-      createSseResponse: () => undefined,
+      createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
       getPublicBaseUrl: () => '',
       isLocalSameOrigin: () => true,
       requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
       resolvedPortRef: { current: 0 },
       sendApiError: () => undefined,
-      sendLiveArtifactRouteError: () => undefined,
-      sendMulterError: () => undefined,
+      sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+      sendMulterError: (() => undefined) as unknown as () => express.Response,
     },
     paths: commonPaths(tempDir),
     resources: {
@@ -275,15 +275,15 @@ describe('design-system explicit Workspace request scope', () => {
         context: requestContext(req),
       }),
       http: {
-        createSseResponse: () => undefined,
+        createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
         getPublicBaseUrl: () => '',
         isLocalSameOrigin: () => true,
         requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
         resolvedPortRef: { current: 0 },
         sendApiError: (res: express.Response, status: number, code: string, message: string) =>
           res.status(status).json({ error: code, message }),
-        sendLiveArtifactRouteError: () => undefined,
-        sendMulterError: () => undefined,
+        sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+        sendMulterError: (() => undefined) as unknown as () => express.Response,
       },
       paths: routePaths,
       resources: {
@@ -377,15 +377,15 @@ describe('design-system explicit Workspace request scope', () => {
         }),
       }),
       http: {
-        createSseResponse: () => undefined,
+        createSseResponse: () => ({ send: () => true, writeKeepAlive: () => false, cleanup: () => undefined, end: () => undefined }),
         getPublicBaseUrl: () => '',
         isLocalSameOrigin: () => true,
         requireLocalDaemonRequest: (_req: unknown, _res: unknown, next: () => void) => next(),
         resolvedPortRef: { current: 0 },
         sendApiError: (res: express.Response, status: number, code: string, message: string) =>
           res.status(status).json({ error: code, message }),
-        sendLiveArtifactRouteError: () => undefined,
-        sendMulterError: () => undefined,
+        sendLiveArtifactRouteError: (() => undefined) as unknown as () => express.Response,
+        sendMulterError: (() => undefined) as unknown as () => express.Response,
       },
       paths: routePaths,
       resources: {
