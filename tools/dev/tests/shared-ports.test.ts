@@ -61,9 +61,11 @@ describe("tools-dev shared ports", () => {
     const webPort = 45678;
     const daemonPort = 45679;
     const stubAllocate = async ({ label, reserved }: PortRequest = {}): Promise<PortAllocation> => {
-      calls.push({ label, reserved: [...reserved].sort((left, right) => left - right) });
+      // PortRequest fields are optional at the type level; ensureSharedPortsResolved
+      // always supplies label and reserved to the allocator it invokes.
+      calls.push({ label: label!, reserved: [...reserved!].sort((left, right) => left - right) });
       assert.equal(label, "daemon");
-      assert.ok(reserved.has(webPort));
+      assert.ok(reserved!.has(webPort));
       return { port: daemonPort, source: "dynamic" };
     };
 
@@ -81,13 +83,15 @@ describe("tools-dev shared ports", () => {
     const daemonPort = 45678;
     const webPort = 45679;
     const stubAllocate = async ({ label, reserved }: PortRequest = {}): Promise<PortAllocation> => {
-      calls.push({ label, reserved: [...reserved].sort((left, right) => left - right) });
+      // PortRequest fields are optional at the type level; ensureSharedPortsResolved
+      // always supplies label and reserved to the allocator it invokes.
+      calls.push({ label: label!, reserved: [...reserved!].sort((left, right) => left - right) });
       if (label === "daemon") {
         return { port: daemonPort, source: "dynamic" };
       }
       assert.equal(label, "web");
-      assert.ok(reserved.has(daemonPort));
-      return { port: reserved.has(daemonPort) ? webPort : daemonPort, source: "dynamic" };
+      assert.ok(reserved!.has(daemonPort));
+      return { port: reserved!.has(daemonPort) ? webPort : daemonPort, source: "dynamic" };
     };
 
     const options: { daemonPort?: string; webPort?: string } = {};
